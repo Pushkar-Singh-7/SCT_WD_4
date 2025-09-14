@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic To-Do App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        h1 {
+            text-align: center;
+        }
+        .task-input {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        #new-task {
+            padding: 10px;
+            font-size: 16px;
+            flex: 1;
+        }
+        #task-date, #task-time {
+            padding: 10px;
+            font-size: 16px;
+        }
+        #add-task {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        #add-task:hover {
+            background-color: #45a049;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            background-color: white;
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        li.completed {
+            text-decoration: line-through;
+            color: gray;
+        }
+        .task-text {
+            flex: 1;
+            margin-left: 10px;
+        }
+        .task-datetime {
+            font-size: 12px;
+            color: gray;
+            margin-left: 10px;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+        .edit-btn, .delete-btn {
+            padding: 5px 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            border-radius: 3px;
+        }
+        .edit-btn {
+            background-color: #2196F3;
+            color: white;
+        }
+        .edit-btn:hover {
+            background-color: #1e87db;
+        }
+        .delete-btn {
+            background-color: #f44336;
+            color: white;
+        }
+        .delete-btn:hover {
+            background-color: #da190b;
+        }
+        .edit-input {
+            display: none;
+            flex: 1;
+            padding: 5px;
+            margin-right: 10px;
+        }
+        .save-btn {
+            display: none;
+            padding: 5px 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+        .save-btn:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <h1>To-Do App</h1>
+    <div class="task-input">
+        <input type="text" id="new-task" placeholder="Enter a new task">
+        <input type="date" id="task-date">
+        <input type="time" id="task-time">
+        <button id="add-task">Add Task</button>
+    </div>
+    <ul id="task-list"></ul>
+
+    <script>
+        const taskList = document.getElementById('task-list');
+        const newTaskInput = document.getElementById('new-task');
+        const taskDateInput = document.getElementById('task-date');
+        const taskTimeInput = document.getElementById('task-time');
+        const addTaskBtn = document.getElementById('add-task');
+
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+        function saveTasks() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        function renderTasks() {
+            taskList.innerHTML = '';
+            tasks.forEach((task, index) => {
+                const li = document.createElement('li');
+                if (task.completed) li.classList.add('completed');
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = task.completed;
+                checkbox.addEventListener('change', () => {
+                    tasks[index].completed = checkbox.checked;
+                    saveTasks();
+                    renderTasks();
+                });
+
+                const taskText = document.createElement('span');
+                taskText.classList.add('task-text');
+                taskText.textContent = task.text;
+
+                const editInput = document.createElement('input');
+                editInput.type = 'text';
+                editInput.value = task.text;
+                editInput.classList.add('edit-input');
+
+                const taskDateTime = document.createElement('span');
+                taskDateTime.classList.add('task-datetime');
+                if (task.date || task.time) {
+                    taskDateTime.textContent = `${task.date || ''} ${task.time || ''}`.trim();
+                }
+
+                const actions = document.createElement('div');
+                actions.classList.add('actions');
+
+                const editBtn = document.createElement('button');
+                editBtn.classList.add('edit-btn');
+                editBtn.textContent = 'Edit';
+                editBtn.addEventListener('click', () => {
+                    taskText.style.display = 'none';
+                    editInput.style.display = 'block';
+                    saveBtn.style.display = 'inline';
+                    editBtn.style.display = 'none';
+                });
+
+                const saveBtn = document.createElement('button');
+                saveBtn.classList.add('save-btn');
+                saveBtn.textContent = 'Save';
+                saveBtn.addEventListener('click', () => {
+                    tasks[index].text = editInput.value;
+                    saveTasks();
+                    renderTasks();
+                });
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.classList.add('delete-btn');
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.addEventListener('click', () => {
+                    tasks.splice(index, 1);
+                    saveTasks();
+                    renderTasks();
+                });
+
+                actions.appendChild(editBtn);
+                actions.appendChild(saveBtn);
+                actions.appendChild(deleteBtn);
+
+                li.appendChild(checkbox);
+                li.appendChild(taskText);
+                li.appendChild(editInput);
+                li.appendChild(taskDateTime);
+                li.appendChild(actions);
+
+                taskList.appendChild(li);
+            });
+        }
+
+        addTaskBtn.addEventListener('click', () => {
+            const text = newTaskInput.value.trim();
+            const date = taskDateInput.value;
+            const time = taskTimeInput.value;
+            if (text) {
+                tasks.push({ text, date, time, completed: false });
+                saveTasks();
+                renderTasks();
+                newTaskInput.value = '';
+                taskDateInput.value = '';
+                taskTimeInput.value = '';
+            }
+        });
+
+        renderTasks();
+    </script>
+</body>
+</html>
